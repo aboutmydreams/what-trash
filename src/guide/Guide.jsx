@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState } from 'react';
+import React, { lazy, Suspense, useEffect, useState } from 'react';
 import { catalogue } from './catalogue.mjs';
 import { findRule, findYokohamaRule } from './lookup.mjs';
 import yokohamaData from './data/yokohama-feb2026.json';
@@ -8,6 +8,7 @@ const Legacy = lazy(() => import('./Legacy.jsx'));
 const { groups, items } = catalogue;
 const areas = groups.flatMap(group => group.areas);
 const validArea = id => areas.find(area => area.id === id)?.id ?? '';
+const hosted = import.meta.env.VITE_EDGE_GUIDE === '1';
 const initialArea = () => validArea(new URL(location.href).searchParams.get('area'));
 const groupOf = areaId => groups.find(group => group.areas.some(area => area.id === areaId));
 
@@ -25,7 +26,24 @@ export default function Guide() {
   const [submitted, setSubmitted] = useState('');
   const group = groups.find(entry => entry.id === groupId);
   const area = group?.areas.find(entry => entry.id === areaId);
-  const result = area && submitted
+  const [remote, setRemote] = useState(null);
+  const [fetchError, setFetchError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const requestKey = JSON.stringify([areaId, submitted, attempt]);
+  useEffect(() => {
+    if (!hosted || !areaId || !submitted) return;
+    const controller = new AbortController();
+    setFetchError(false);
+    fetch('/api/lookup?' + new URLSearchParams({area: areaId, q: submitted}), {signal: controller.signal})
+      .then(async response => {
+        if (!response.ok) throw Error('Lookup failed');
+        setRemote({ key: requestKey, response: await response.json() });
+      })
+      .catch(e => { if (e.name !== 'AbortError') setFetchError(true); });
+    return () => controller.abort();
+  }, [areaId, submitted, requestKey]);
+  const live = hosted && remote?.key === requestKey ? remote.response : null;
+  const result = hosted ? live?.rule : area && submitted
     ? findRule(area, items, submitted) ?? findYokohamaRule(area, yokohamaData, submitted)
     : null;
 
@@ -33,6 +51,8 @@ export default function Guide() {
     setAreaId(id);
     setQuery('');
     setSubmitted('');
+    setRemote(null);
+    setFetchError(false);
     changeUrl(id);
   }
 
@@ -46,6 +66,7 @@ export default function Guide() {
         <span className="waste-kicker">WHAT-TRASH / 地区投放指南</span>
         <h1>这个，在这里怎么扔？</h1>
         <p>先选所在地，再查物品。只显示有官方出处的当地规则。</p>
+        <nav><a href="?view=backend">查看后端判断过程</a><a href="?area=cn-legacy">中国大陆旧版</a></nav>
       </header>
       <section className="waste-card" aria-label="地区选择">
         <div className="waste-selects">
@@ -71,7 +92,11 @@ export default function Guide() {
         <section className="waste-card" aria-label="物品查询">
           <form onSubmit={event => {
             event.preventDefault();
-            if (query.trim()) setSubmitted(query.trim());
+            if (query.trim()) {
+              setFetchError(false);
+              setAttempt(value => value + 1);
+              setSubmitted(query.trim());
+            }
           }}>
             <label>物品名称
               <input value={query} onChange={event => { setQuery(event.target.value); setSubmitted(''); }}
@@ -82,6 +107,8 @@ export default function Guide() {
           <div className="waste-chips" aria-label="已收录的物品">
             {Object.keys(area.rules).map(id => (
               <button type="button" key={id} onClick={() => {
+                setFetchError(false);
+                setAttempt(value => value + 1);
                 setQuery(items[id].label);
                 setSubmitted(items[id].label);
               }}>{items[id].label}</button>
@@ -95,7 +122,9 @@ export default function Guide() {
                 <a href={result.url} target="_blank" rel="noreferrer">查看当地官方依据</a>
               </div>
             )}
-            {!!submitted && !result && (
+            {hosted && !!submitted && !live && !fetchError && <p>正在查当地规则…</p>}
+            {hosted && !!submitted && fetchError && <p role="alert">接口暂时不可用，请重试或打开当地官方指南。</p>}
+            {!!submitted && !result && (!hosted || live?.status === 'unknown') && (
               <div className="waste-result">
                 <h2>该物品尚未收录</h2>
                 <p>不会用其他城市的规则代答。请从下方查看当地官方指南。</p>

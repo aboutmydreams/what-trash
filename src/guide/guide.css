@@ -26,3 +26,7 @@
 @media (max-width: 32rem) {
   .waste-selects, .waste-guide form { grid-template-columns: 1fr; }
 }
+.waste-json { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 24rem; overflow: auto; }
+.waste-result code { overflow-wrap: anywhere; }
+.waste-guide :disabled { opacity: .64; cursor: default; }
+.waste-guide header nav { display:flex; flex-wrap:wrap; gap:1rem; margin-top:.6rem; }

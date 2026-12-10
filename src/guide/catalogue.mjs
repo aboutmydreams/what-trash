@@ -1,3 +1,5 @@
+import { japanExpansion, mainlandExpansion, internationalExpansion } from './expansion.mjs';
+
 // Small, manually reviewed household sample. Never infer a rule from another area.
 const shinjuku = 'https://www.city.shinjuku.lg.jp/content/000419966.pdf';
 const yokohama = 'https://www.city.yokohama.lg.jp/kurashi/sumai-kurashi/gomi-recycle/gomi/shushu/das2.html';
@@ -64,6 +66,7 @@ export const catalogue = {
           can: rule('不可燃垃圾（燃えないごみ）', '倒空后放入福冈市指定的不可燃垃圾袋，不与 PET 瓶同袋。', fukuokaCan),
           pet: rule('空玻璃瓶・PET 瓶', '倒空冲洗，去盖和标签，瓶身横向压扁后放入指定的空玻璃瓶・PET 瓶袋。盖和标签归可燃垃圾。', fukuokaPet),
         }},
+      ...japanExpansion,
     ]},
     {id: 'cn', name: '中国大陆', areas: [
       {id: 'cn-shanghai', name: '上海市', guide: shanghai, context: '按上海市官方投放指引；投放点与时间以小区安排为准。',
@@ -72,6 +75,7 @@ export const catalogue = {
           pet: rule('可回收物', '日用饮料塑料瓶按废塑料投入可回收物收集容器。', shanghai),
           ceramic: rule('干垃圾', '碎陶瓷按陶瓷制品投到干垃圾收集容器。', shanghai),
         }},
+      ...mainlandExpansion,
       {id: 'cn-legacy', name: '旧版查询（历史词库，仅参考）', legacy: true},
     ]},
     {id: 'tw', name: '台湾', areas: [
@@ -118,5 +122,6 @@ export const catalogue = {
           deposit: rule('押金容器退回点', '仅对带押金标志的合资格饮料容器，按官方说明送往退回点，符合条件可退 10 新加坡分。', singaporeDeposit),
         }},
     ]},
+    ...internationalExpansion,
   ],
 };
