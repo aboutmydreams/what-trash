@@ -1,7 +1,8 @@
 import React from 'react';
 import { connect } from 'react-redux';
 import { addInputItem, changeInputValue, toGetResponse } from './store/actionCreators';
-import _ from 'lodash'
+import robotAvatar from '../images/robot.jpg';
+import chatAvatar from '../images/chatAvatar.png';
 
 const Home = (props) => {
   return (
@@ -11,7 +12,7 @@ const Home = (props) => {
         </div>
         <div id="cont" style={styles.content}>
           <div style={styles.content.response}>
-            <img style={styles.avator} alt='浩浩机器人的头像' src="http://img.flura.cn/robot.jpg"></img>
+            <img style={styles.avator} alt='浩浩机器人的头像' src={robotAvatar}></img>
             <div style={styles.content.msg}>
               <span style={styles.content.response.info}>我是小小垃圾分类助手，告诉我你想进行分类的任何垃圾哟~</span>
             </div>           
@@ -24,10 +25,10 @@ const Home = (props) => {
                   <div style={styles.content.msg}>
                     <span style={styles.content.item.info}>{item}</span>
                   </div>
-                  <img style={styles.avator} alt='你的头像' src={`https://exqlnet-note.oss-cn-shenzhen.aliyuncs.com/star/${RandomNum}.png`}></img>
+                  <img style={styles.avator} alt='你的头像' src={chatAvatar}></img>
                 </div>
                 <div style={styles.content.response} >
-                <img style={styles.avator} alt='浩浩机器人的头像' src="http://img.flura.cn/robot.jpg"></img>
+                <img style={styles.avator} alt='浩浩机器人的头像' src={robotAvatar}></img>
                   <div style={styles.content.msg}>
                     <span style={styles.content.response.info}>{props.response[index]}</span>
                   </div>           
@@ -38,7 +39,7 @@ const Home = (props) => {
           }
         </div>
         <form style={styles.footer} onSubmit={e => {props.handleSubmit(e, props)} }>
-          <input type="text"  style={styles.footer.input} value={props.inputValue}  onChange={ props.handleInputValue }></input>
+          <input aria-label="垃圾名称" maxLength={200} type="text"  style={styles.footer.input} value={props.inputValue}  onChange={ props.handleInputValue }></input>
           <button style={styles.footer.button}>发送</button>
         </form>
       </div>
@@ -46,7 +47,6 @@ const Home = (props) => {
   
 }
 
-const RandomNum = _.random(1,3) //随机数，为了从cdn里随机挑选一个头像
 
 const styles = {
   container : {

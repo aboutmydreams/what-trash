@@ -22,15 +22,23 @@
 垃圾"等 的有趣回答，望贡献文案～。
 
 
-## 后端部署
+## 本地开发
 
-后端使用简单的 flask app run部署，默认 1028 端口，可在 run.py 中修改
+要求 Node.js 22.12+（22.x）或 24+、Python 3.12+。在仓库根目录分别启动后端和前端：
 
 ```bash
-git clone https://github.com/aboutmydreams/what-trash.git
-cd what-trash
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install --require-hashes -r requirements.txt
 python run.py
 ```
+
+```bash
+npm ci
+npm start
+```
+
+打开 Vite 输出的本地地址（默认 http://localhost:5173）。开发服务器将 `/trash` 转发到本机 Flask（127.0.0.1:1028）。后端优先查询随仓库提供的数据；外部 HTTPS 查询不可用时，回退到本地候选或兜底回答。
 
 ### url: /trash
 
@@ -61,60 +69,21 @@ status = 1, 返回已知解答
 status = 0, 返回猜测解答
 ```
 
-#### 测试接口
+## 构建和部署
 
-http://118.25.236.82:1028/trash?name=%E9%99%B6%E7%93%B7
+- `npm run build` 将静态文件输出到 `build/`。
+- 部署时通过同一站点把 `/trash` 反向代理到 Flask 的 WSGI 服务，或在构建前设置 `VITE_TRASH_API_URL=https://你的后端域名/trash`。不要在公网使用 Flask 开发服务器。
+- `npm run preview` 在本地预览构建产物；后端仍需单独运行。
+- 如果已有本地 `deploy.js`，仍可执行 `npm run deploy`。`deploy.js` 不随仓库发布。
+- 前端仅维护 `package-lock.json`；请使用 npm。更新 Python 依赖时，以 `requirements.in` 为输入，运行 `uv pip compile requirements.in --generate-hashes --python-version 3.12 -o requirements.txt --upgrade`。
 
+## 验证
 
-
-## 前端部署
-
-前端部署地址：[http://what-trash.flura.cn](http://what-trash.flura.cn/)
-
-
-
-前端部署效果图：
-
-![1562209292444](http://img.flura.cn/what-trash.png)
-
-## Available Scripts
-
-In the project directory, you can run:
-
-### `npm start`
-
-Runs the app in the development mode.<br>
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
-
-The page will reload if you make edits.<br>
-You will also see any lint errors in the console.
-
-### `npm test`
-
-Launches the test runner in the interactive watch mode.<br>
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
-
-### `npm run build`
-
-Builds the app for production to the `build` folder.<br>
-It correctly bundles React in production mode and optimizes the build for the best performance.
-
-The build is minified and the filenames include the hashes.<br>
-Your app is ready to be deployed!
-
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-### `npm run eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can’t go back!**
-
-If you aren’t satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (Webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you’re on your own.
-
-You don’t have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn’t feel obligated to use this feature. However we understand that this tool wouldn’t be useful if you couldn’t customize it when you are ready for it.
-
-
+```bash
+npm test
+npm audit
+python -m unittest discover -s tests -p 'test_*.py'
+```
 
 ### 开源许可
 
