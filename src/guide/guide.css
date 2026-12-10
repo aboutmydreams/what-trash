@@ -1,0 +1,28 @@
+.waste-guide {
+  box-sizing: border-box; min-height: 100%; padding: clamp(1.2rem, 5vw, 4rem);
+  color: #192e26; background: #edf5ef; font: 1rem/1.55 system-ui, sans-serif;
+}
+.waste-guide > * { max-width: 48rem; margin-inline: auto; }
+.waste-guide h1 { margin: .35rem 0 0; font-size: clamp(1.9rem, 5vw, 3.15rem); line-height: 1.2; }
+.waste-guide h2 { font-size: 1.2rem; margin: 0; }
+.waste-guide p { margin: .6rem 0; }
+.waste-kicker { color: #395d4c; font-size: .82rem; letter-spacing: .07em; }
+.waste-card { background: #fff; border-radius: 1rem; padding: clamp(1rem, 4vw, 1.5rem); margin-block: 1.1rem; }
+.waste-selects, .waste-guide form { display: grid; gap: .8rem; grid-template-columns: 1fr 1fr; }
+.waste-guide form { grid-template-columns: minmax(0, 1fr) auto; align-items: end; }
+.waste-guide label { display: grid; gap: .25rem; min-width: 0; font-weight: 650; }
+.waste-guide select, .waste-guide input, .waste-guide button {
+  font: inherit; min-height: 2.75rem; background: #f8fbf9; color: #192e26;
+  border: 1px solid #759280; border-radius: .5rem; padding: .45rem .65rem;
+}
+.waste-guide :focus-visible { outline: 3px solid #1c6650; outline-offset: 3px; }
+.waste-guide button { cursor: pointer; }
+.waste-guide button[type="submit"] { color: white; background: #225b43; border-color: #225b43; }
+.waste-chips, .waste-guide footer { display: flex; gap: .65rem; flex-wrap: wrap; margin-top: 1rem; }
+.waste-guide a { color: #195745; }
+.waste-guide footer small { flex-basis: 100%; }
+.waste-result { margin-top: 1rem; padding: 1rem; background: #f0f6f2; border-left: 4px solid #52936f; }
+.waste-note { font-size: .88rem; color: #3e5a4c; }
+@media (max-width: 32rem) {
+  .waste-selects, .waste-guide form { grid-template-columns: 1fr; }
+}

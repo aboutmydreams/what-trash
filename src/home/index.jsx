@@ -11,6 +11,7 @@ const Home = (props) => {
           what-trash
         </div>
         <div id="cont" style={styles.content}>
+          {props.legacyNotice}
           <div style={styles.content.response}>
             <img style={styles.avator} alt='浩浩机器人的头像' src={robotAvatar}></img>
             <div style={styles.content.msg}>
