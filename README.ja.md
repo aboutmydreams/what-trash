@@ -2,6 +2,10 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md) · **日本語**
 
+[公開版を開く](https://what-trash-guide.agentic-soci-0677.chatgpt.site/) · [API 確認](https://what-trash-guide.agentic-soci-0677.chatgpt.site/?view=backend)
+
+![公開版の日本語画面：横浜市の空の飲料缶の分別結果](docs/screenshots/ja.jpg)
+
 家庭ごみを**実際に出す自治体・収集区域**を選んで、品目ごとの出し方を調べます。たとえば空のペットボトルは、札幌市ではつぶさず、仙台市ではつぶして出します。どちらも全国共通のルールではありません。
 
 ## ローカルで試す

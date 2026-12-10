@@ -2,6 +2,10 @@
 
 **English** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md)
 
+[Open the live guide](https://what-trash-guide.agentic-soci-0677.chatgpt.site/) · [API inspector](https://what-trash-guide.agentic-soci-0677.chatgpt.site/?view=backend)
+
+![English screenshot of the live guide showing a Yokohama beverage-can result](docs/screenshots/en.jpg)
+
 A household waste-sorting guide that answers for the municipality **where you will discard the item**. An empty PET bottle is a good test: Sapporo says not to crush it, while Sendai asks residents to flatten it. Neither instruction is a rule for all of Japan.
 
 ## Try it locally
