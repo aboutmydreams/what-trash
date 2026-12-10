@@ -1,5 +1,5 @@
 import { catalogue } from './catalogue.mjs';
-import { findRule, findYokohamaRule, normalizeItem } from './lookup.mjs';
+import { findRule, findYokohamaRule, isAmbiguousCan, normalizeItem } from './lookup.mjs';
 import yokohama from './data/yokohama-feb2026.json' with { type: 'json' };
 import legacy from '../../ansdata/good_data.json' with { type: 'json' };
 
@@ -74,6 +74,12 @@ function queryRegion(params) {
 
   const base = { area: areaInfo(area), query };
   const trace = [step('validate', 'accepted'), step('region', 'matched')];
+  if (isAmbiguousCan(query)) {
+    trace.push(step('can_type', 'needs_clarification'));
+    return json({ ...base, status: 'needs_clarification', rule: null, trace, source: {
+      type: 'official_guide', url: area.guide, reviewedAt: catalogue.reviewedAt,
+    } });
+  }
   const curated = findRule(area, catalogue.items, query);
   trace.push(step('curated_exact', curated ? 'matched' : 'no_match'));
   if (curated) {

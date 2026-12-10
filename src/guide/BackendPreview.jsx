@@ -1,87 +1,102 @@
-import React, { useEffect, useState } from 'react';
-import './guide.css';
+import React,{useEffect,useRef,useState} from 'react';
+import {catalogue} from './catalogue.mjs';
+import {areaName,groupName,localRule} from './localized-data.mjs';
+import {External,Footer,Header,Hero,Icon,PanelHeading} from './Chrome.jsx';
 
-const STEPS = {
-  validate: '验证地区和物品名称',
-  region: '只加载选中的市区',
-  curated_exact: '查人工核对的词条',
-  yokohama_exact: '查横滨官方开放数据',
-  official_guide: '没有匹配，返回当地官方入口',
-};
-const OUTCOMES = {accepted:'通过',matched:'命中',no_match:'未命中',fallback:'回退'};
-
-function Example({children,onClick}) {
-  return <button type="button" onClick={onClick}>{children}</button>;
-}
-
-export default function BackendPreview() {
+const examples=[
+  ['jp-yokohama','空饮料罐','exCan'],
+  ['jp-osaka','空饮料罐','exOsaka'],
+  ['jp-yokohama','厚紙','exImport'],
+  ['jp-nagoya','unlisted test item','exUnknown'],
+  ['jp-yokohama','缶','exAmbiguous'],
+];
+const areas=catalogue.groups.flatMap(g=>g.areas).filter(a=>!a.legacy);
+export default function BackendPreview({ui}) {
+  const {t,locale}=ui;
   const [data,setData]=useState(null);
-  const [area,setArea]=useState('jp-yokohama');
-  const [query,setQuery]=useState('空饮料罐');
+  const [area,setArea]=useState(()=>{
+    const id=new URL(location.href).searchParams.get('area');
+    return areas.some(a=>a.id===id)?id:'jp-yokohama';
+  });
+  const [query,setQuery]=useState('');
+  const [request,setRequest]=useState(null);
   const [answer,setAnswer]=useState(null);
-  const [error,setError]=useState('');
+  const [regionsError,setRegionsError]=useState(false);
+  const [error,setError]=useState(false);
   const [busy,setBusy]=useState(false);
+  const reqRef=useRef(null);
   useEffect(()=>{
-    const ctrl=new AbortController();
-    fetch('/api/regions',{signal:ctrl.signal}).then(async res=>{
-      if (!res.ok) throw Error('无法获取地区目录');
+    const controller=new AbortController();
+    fetch('/api/regions',{signal:controller.signal}).then(async res=>{
+      if(!res.ok) throw Error('regions');
       setData(await res.json());
-    }).catch(e=>{if(e.name!=='AbortError')setError('地区接口暂不可用，请刷新后重试。');});
-    return ()=>ctrl.abort();
+    }).catch(e=>{if(e.name!=='AbortError')setRegionsError(true);});
+    return ()=>{controller.abort(); reqRef.current?.abort();};
   },[]);
   async function run(id=area,input=query) {
-    if (!input.trim() || busy) return;
-    setArea(id); setQuery(input); setBusy(true); setError(''); setAnswer(null);
-    const path='/api/lookup?'+new URLSearchParams({area:id,q:input});
+    if(!data||!input.trim()) return;
+    reqRef.current?.abort();
+    const controller=new AbortController();
+    reqRef.current=controller;
+    setArea(id);setQuery(input);setBusy(true);setError(false);setAnswer(null);
+    const path='/api/lookup?'+new URLSearchParams({area:id,q:input.trim()});
+    setRequest(path);
     try {
-      const res=await fetch(path);
+      const res=await fetch(path,{signal:controller.signal});
       const body=await res.json();
-      setAnswer({code:res.status,path,body});
-    } catch {
-      setError('请求未返回有效 JSON，请重试。');
-    } finally { setBusy(false); }
+      if(!controller.signal.aborted) setAnswer({code:res.status,body});
+    } catch(e) {
+      if(e.name!=='AbortError'&&!controller.signal.aborted) setError(true);
+    } finally {
+      if(!controller.signal.aborted) setBusy(false);
+    }
   }
-  return <main className="waste-guide">
-    <header>
-      <a href="/">返回查分类</a>
-      <h1>看后端怎么判断</h1>
-      <p>这里直接向已部署的后端发请求，展示它实际执行的查询步骤和 JSON，不是模拟结果。</p>
-    </header>
-    <section className="waste-card">
-      <form onSubmit={e=>{e.preventDefault();run();}}>
-        <label>市或区
-          <select value={area} disabled={!data||busy} onChange={e=>{setArea(e.target.value);setAnswer(null);}}>
-            {!data && <option value="jp-yokohama">正在读地区目录…</option>}
-            {data?.groups.map(g=><optgroup key={g.id} label={g.name}>
-              {g.areas.filter(a=>!a.legacy).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}
-            </optgroup>)}
-          </select>
-        </label>
-        <label>物品名称
-          <input required maxLength={80} disabled={busy} value={query} onChange={e=>{setQuery(e.target.value);setAnswer(null);}} />
-        </label>
-        <button type="submit" disabled={!data || busy}>{busy?'查询中…':'发请求'}</button>
-      </form>
-      <div className="waste-chips">
-        <Example onClick={()=>run('jp-yokohama','空饮料罐')}>横滨：空饮料罐</Example>
-        <Example onClick={()=>run('jp-osaka','空饮料罐')}>大阪：同一只罐</Example>
-        <Example onClick={()=>run('jp-yokohama','厚紙')}>横滨：官方词库</Example>
-        <Example onClick={()=>run('jp-nagoya','未收录的测试物品')}>名古屋：查不到时</Example>
+  const rule=answer?.body.rule?localRule(answer.body.area.id,answer.body.rule,locale):null;
+  return <div className="wt-shell">
+    <Header ui={ui} view="backend" area={area}/>
+    <main id="main" className="wt-wrap wt-main">
+      <Hero eyebrow={t.apiEyebrow} title={t.apiTitle} description={t.apiIntro} icon="terminal"/>
+      <div className="wt-workbench">
+        <section className="wt-panel wt-place">
+          <PanelHeading icon="search" title={t.request}/>
+          <form className="wt-fields" onSubmit={e=>{e.preventDefault();run();}}>
+            <label>{t.city}
+              <select value={area} disabled={!data} onChange={e=>setArea(e.target.value)}>
+                {!data&&<option value={area}>{areaName(areas.find(a=>a.id===area),locale)}</option>}
+                {data?.groups.map(g=><optgroup key={g.id} label={groupName(g,locale)}>
+                  {g.areas.filter(a=>!a.legacy).map(a=><option key={a.id} value={a.id}>{areaName(a,locale)}</option>)}
+                </optgroup>)}
+              </select>
+            </label>
+            <label>{t.item}<input value={query} onChange={e=>setQuery(e.target.value)} required maxLength={80} placeholder={t.example}/></label>
+            <button type="submit" className="wt-primary" disabled={!data||!query.trim()}><Icon name="terminal" size={18}/>{t.send}</button>
+          </form>
+          <div className="wt-examples"><span>{t.examples}</span><div className="wt-chips">
+            {examples.map(([id,term,key])=><button key={key} disabled={!data} type="button" onClick={()=>run(id,term)}>{t[key]}</button>)}
+          </div></div>
+          {regionsError&&<p role="alert">{t.catalogueFailed}</p>}
+          {data?.counts&&<div className="wt-meta">{data.counts.areas} {t.areas} · {data.counts.importedRules} {t.dataExamples}</div>}
+        </section>
+        <section className="wt-panel">
+          <PanelHeading icon="terminal" title={t.response}/>
+          <div className="wt-result-stack" aria-live="polite" aria-busy={busy}>
+            {request&&<code className="wt-request">{request}</code>}
+            {!request&&<div className="wt-empty"><Icon name="info"/><p>{t.waiting}</p></div>}
+            {busy&&<p>{t.pending}</p>}
+            {error&&<div className="wt-result wt-warning" role="alert"><p>{t.requestFailed}</p></div>}
+            {answer&&<>
+              <div className="wt-status-row"><strong>HTTP {answer.code}</strong><span>{answer.body.status==='matched'?t.matched:answer.body.status==='unknown'?t.no_match:answer.body.status==='needs_clarification'?t.needs_clarification:answer.body.error}</span></div>
+              {rule&&<div className="wt-result"><h3 lang={rule.id?undefined:'ja'}>{rule.item}</h3>
+                <span className="wt-category" lang={rule.id?undefined:'ja'}>{rule.category}</span><p>{rule.id?rule.action:t.imported}</p>
+              </div>}
+              {answer.body.trace&&<div className="wt-trace"><h3>{t.trace}</h3><ol>{answer.body.trace.map(entry=><li key={entry.step}><span>{t[entry.step]??entry.step}</span><strong>{t[entry.outcome]??entry.outcome}</strong></li>)}</ol></div>}
+              <External href={answer.body.source?.url}>{t.resultSource}</External>
+              <details className="wt-raw"><summary>{t.raw}</summary><pre>{JSON.stringify(answer.body,null,2)}</pre></details>
+            </>}
+          </div>
+        </section>
       </div>
-      {data?.counts && <p className="waste-note">{data.counts.areas} 个地区 · {data.counts.curatedRules} 条人工核对规则 · {data.counts.importedRules} 条官方导入词条</p>}
-      <div aria-live="polite">
-        {error && <p role="alert">{error}</p>}
-        {answer && <div className="waste-result">
-          <h2>后端返回 HTTP {answer.code}</h2>
-          <code>{answer.path}</code>
-          {answer.body.rule && <p>{answer.body.rule.category}：{answer.body.rule.action}</p>}
-          {answer.body.trace && <ol>{answer.body.trace.map(entry=>
-            <li key={entry.step}>{STEPS[entry.step] ?? entry.step}：{OUTCOMES[entry.outcome] ?? entry.outcome}</li>
-          )}</ol>}
-          {answer.body.source?.url && <a href={answer.body.source.url} target="_blank" rel="noreferrer">官方依据</a>}
-          <details><summary>展开实际 JSON</summary><pre className="waste-json">{JSON.stringify(answer.body,null,2)}</pre></details>
-        </div>}
-      </div>
-    </section>
-  </main>;
+      <Footer t={t}/>
+    </main>
+  </div>;
 }

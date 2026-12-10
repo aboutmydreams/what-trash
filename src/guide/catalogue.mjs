@@ -27,7 +27,7 @@ export const catalogue = {
   reviewedAt: '2026-12-10',
   items: {
     pet: item('PET 饮料瓶', '矿泉水瓶', '透明PET饮料瓶', 'PET瓶', '透明宝特瓶', '寶特瓶', 'ペットボトル', 'PET bottle', '투명 페트병'),
-    can: item('空饮料罐', '易拉罐', '铝饮料罐', '飲料缶', '缶', '空き缶', 'beverage can', 'drink can', 'can'),
+    can: item('空饮料罐', '易拉罐', '铝饮料罐', '飲料缶', 'beverage can', 'drink can', 'empty beverage can', '空の飲料缶'),
     cardboard: item('干净纸板箱', '快递纸箱', '瓦楞纸箱', '纸箱', '纸板箱', '段ボール', 'cardboard box', 'clean cardboard', 'cardboard', 'Pappkarton'),
     napkin: item('沾食物的纸巾', '用过的餐巾纸', '沾油餐巾纸', 'food-soiled napkin', 'used paper napkin'),
     glass: item('无押金玻璃包装瓶', '无押金玻璃瓶', 'non-deposit glass bottle', 'Glasflasche ohne Pfand'),
