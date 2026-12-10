@@ -35,8 +35,8 @@ test('sources use HTTPS; each city has rules, unique aliases and a verified sour
 
 test('same item gets different directions in Yokohama, Osaka and Fukuoka', () => {
   assert.match(lookup('jp-yokohama', '易拉罐怎么扔？').action, /不要压扁/);
-  assert.match(lookup('jp-osaka', '缶').action, /尽量压扁/);
-  assert.match(lookup('jp-fukuoka', 'ＣＡＮ').category, /不可燃/);
+  assert.match(lookup('jp-osaka', '飲料缶').action, /尽量压扁/);
+  assert.match(lookup('jp-fukuoka', 'ＢＥＶＥＲＡＧＥ　ＣＡＮ').category, /不可燃/);
 });
 
 test('Japanese PET sorting stays local and supports local aliases', () => {
