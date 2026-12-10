@@ -24,6 +24,8 @@
     "preview": "vite preview",
     "test": "node --test",
     "test:security": "node --test tests/dependency-security.test.mjs",
-    "deploy": "npm run build && node deploy.js"
+    "deploy": "npm run build && node deploy.js",
+    "build:edge": "node scripts/build-edge.mjs",
+    "dev": "npm run build:edge && node scripts/serve-edge.mjs"
   }
 }

@@ -1,15 +1,9 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import './index.css';
+import Guide from './guide/Guide.jsx';
+import BackendPreview from './guide/BackendPreview.jsx';
 
-import { Provider } from 'react-redux'
-import store from './home/store'
-import Home from './home'
-
-const App = (
-  <Provider store={store}>
-    <Home></Home>
-  </Provider>
-)
-
-createRoot(document.getElementById('root')).render(App);
+createRoot(document.getElementById('root')).render(
+  new URL(location.href).searchParams.get('view') === 'backend' ? <BackendPreview /> : <Guide />
+);
