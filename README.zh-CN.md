@@ -2,6 +2,10 @@
 
 [English](README.md) · **简体中文** · [日本語](README.ja.md)
 
+[打开正式版](https://what-trash-guide.agentic-soci-0677.chatgpt.site/) · [后端调试](https://what-trash-guide.agentic-soci-0677.chatgpt.site/?view=backend)
+
+![正式站简体中文截图：横滨空饮料罐的分类结果](docs/screenshots/zh-CN.jpg)
+
 先选**实际要投放垃圾的市、区或辖区**，再查家庭物品怎么扔。例如同一个空 PET 饮料瓶，札幌要求不要压扁，仙台则要求压扁。两种做法都不能推广到整个日本。
 
 ## 本地试用
