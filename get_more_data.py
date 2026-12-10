@@ -1,3 +1,4 @@
+import ast
 import re, json
 
 from trash import *
@@ -364,7 +365,7 @@ windscreen	挡风玻璃"""
 
 def name_to_json():
     name_list_f = open("ansdata/name_list.txt","r")
-    name_list = list(set(eval("["+name_list_f.read().replace("}","},")+"]")))
+    name_list = list(dict.fromkeys(ast.literal_eval("[" + name_list_f.read() + "]")))
     name_list_f.close()
     with open('ansdata/name_list.json', "w", encoding='utf-8') as write_name_list_json:
         json.dump(name_list, write_name_list_json,ensure_ascii=False)
@@ -378,7 +379,7 @@ def json_data_to_answer():
 
 def answer_to_json():
     ans_list_f = open("ansdata/answer_data.txt", "r")
-    ans_list = eval(json.dumps('['+str(ans_list_f.read()).replace(",", "").replace("}", "},")+']').encode('utf-8'))
+    ans_list = ast.literal_eval("[" + re.sub(r"}\s*{", "},{", ans_list_f.read()) + "]")
     print(ans_list,type(ans_list))
     # ans_list = list(set(ans_list))
     print(len(ans_list))
@@ -394,8 +395,8 @@ def data_to_dict():
     with open('ansdata/answer_data.json', "r", encoding='utf-8') as ans_list_json:
         datas = json.load(ans_list_json)
         for i in datas:
-            key = eval(str(i.keys())[10:-1])[0]
-            value = eval(str(i.values())[12:-1])[0]
+            key, value = next(iter(i.items()))
+
             print(key,value)
             if value in last_data:
                 if key not in last_data[value]:
@@ -420,4 +421,5 @@ def good_dict():
     with open('ansdata/good_data.json', "w", encoding='utf-8') as ans_last_json:
         json.dump(last_data, ans_last_json, ensure_ascii=False)
 
-good_dict()
+if __name__ == "__main__":
+    good_dict()

@@ -16,24 +16,14 @@ export const getResponseValue = (data) => ({
   data
 })
 
-export const toGetResponse = (param) => {
-  return (dispatch) => {
-    axios.get('http://118.25.236.82:1028/trash',{params: param}).then((res) =>{
-        if (res) {
-          const data = res.data.content
-          const action = getResponseValue(data)
-          dispatch(action)
-        } else {
-          const data = '我有点反应不过来'
-          const action = getResponseValue(data)
-          dispatch(action)
-        }
-       
-    }).catch( (err) => {
-        const data = '我有点不太明白你在说什么'
-        const action = getResponseValue(data)
-        dispatch(action)
-      console.log(err)
-    })
+export const toGetResponse = (param) => async (dispatch) => {
+  try {
+    const endpoint = import.meta.env.VITE_TRASH_API_URL || '/trash';
+    const { data } = await axios.get(endpoint, { params: param, timeout: 5000 });
+    dispatch(getResponseValue(
+      typeof data?.content === 'string' ? data.content : '我有点反应不过来'
+    ));
+  } catch {
+    dispatch(getResponseValue('我有点不太明白你在说什么'));
   }
 }

@@ -1,5 +1,9 @@
-import requests, re, json
+import json
+from pathlib import Path
 import random
+import re
+
+import requests
 
 unknow_answer = [
     '我现在还不太明白这种垃圾呢！',
@@ -8,7 +12,7 @@ unknow_answer = [
     '抱歉哦，我现在的能力还不能够明白你在说什么垃圾，但我会加油的～'
 ]
 
-with open('ansdata/good_data.json', "r", encoding='utf-8') as ans_list_json:
+with (Path(__file__).resolve().parent / 'ansdata/good_data.json').open(encoding='utf-8') as ans_list_json:
     all_datas = json.load(ans_list_json)
 
 def trash(trash_name):
@@ -19,8 +23,7 @@ def trash(trash_name):
     trash_name1 = trash_name.replace("是什么垃圾", "").replace("是什么垃圾", "").replace("?", "").replace("？", "").replace(' ', '')
 
     trash_name2 = re.sub(u"([^\u4e00-\u9fa5\u0030-\u0039\u0041-\u005a\u0061-\u007a])", "", trash_name1)
-    str_name = re.sub('[a-zA-Z0-9’!"#$%&\'()*+,-./:;<=>?@，。?★、…【】《》？“”‘’！[\\]^_`{|}~\s]+', "", trash_name2)
-    if str_name == '':
+    if not re.search(r'[\u4e00-\u9fa5]', trash_name2):
         return random.choice(unknow_answer)
 
     if trash_name in ["你", "浩浩", "你们", "那你"]:
@@ -68,94 +71,58 @@ def trash(trash_name):
         ans = '{}属于{}{}'.format(trash_name, str(trash_is), random.choice(['哦~', '呢！', '的啦！', '哟~']))
         return ans
 
+    matches = lookup_keywords(trash_name2)
+    if trash_name2 in matches:
+        return f'{trash_name}属于{matches[trash_name2]}哦~'
+    if matches:
+        return f'你问的是{"、".join(list(matches)[:5])}中的哪一个呢？请输入全名哦~'
+
+    suggestions = cut_find_more_word(trash_name2)
+    if suggestions:
+        return f'我还不太明白这种垃圾呢！或许你想问的是{"、".join(suggestions)}？'
+    return random.choice(unknow_answer)
+
+
+SEARCH_URL = 'https://trash.lhsr.cn/sites/feiguan/trashTypes_3/Handler/Handler.ashx'
+
+
+def lookup_keywords(name):
     try:
-        url = 'http://trash.lhsr.cn/sites/feiguan/trashTypes_3/Handler/Handler.ashx?a=GET_KEYWORDS&kw={}'.format(trash_name2)
-        res = requests.get(url, headers = {
-            'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/80.0.3962.2 Safari/537.36'
-        })
-        data = json.loads(res.text)
-        if data['kw_list']:
-            list = data['kw_list']
-            if (trash_name2 in list):
-                trash_is = data['kw_arr'][list.index(trash_name2)]['TypeKey']
-                ans = '{}属于{}{}'.format(trash_name, str(trash_is), random.choice(['哦~', '呢！', '的啦！', '哟~']))
-            else:
-                trash_is = '、'.join(list)
-                ans = '你问的是{}中的哪一个呢？请输入全名哦~'.format(trash_is)
-            return ans
-        else: raise IndexError
-        # ans_data_f = open("ansdata/answer_data.txt","a")
-        # ans_data = {trash_name2: trash_is}
-        # ans_data_f.write(str(ans_data))
-    except IndexError or requests.exceptions.ConnectionError:
-        random_sentence = (
-            '我现在还不太明白{}是什么垃圾呢，但没关系，你可以问点别的呢！比如我是什么垃圾'.format(trash_name),
-            '我有点看不懂你的意思呀，或许你可以问问小家园？',
-            '其实我不太明白{}的意思……'.format(trash_name),
-            '这个我不知道呢...或许是厨余垃圾？',
-            '为啥又有人问我这个问题...',
-            '这个我不知道呢...{}可能是厨余垃圾？'.format(trash_name),
-            '不知道哦...看样子含水量挺多的？可能是湿垃圾吧',
-            '看起来挺酷的...{}难道是电子垃圾？'.format(trash_name),
-            '不知道...但愿Ta是无毒无害垃圾吧',
-            '这个我不确定呢，难不成是太空垃圾？'
+        response = requests.get(
+            SEARCH_URL,
+            params={'a': 'GET_KEYWORDS', 'kw': name},
+            timeout=(2, 2),
+            allow_redirects=False,
         )
-        other_name = cut_find_more_word(trash_name2)
-        if other_name == []:
-            other_name = ''
-        else:
-            # print(other_name)
-            name_list = list(set(other_name))
-            ans_data_f = open("ansdata/name_list.txt", "a")
-            ans_data_f.write(str(name_list)[1:-1] + ',')
-            other_name = '或许你想问的是' + '、'.join(name_list) + '?'
+        if response.status_code != 200:
+            return {}
+        payload = response.json()
+    except (requests.RequestException, ValueError):
+        return {}
+    if not isinstance(payload, dict):
+        return {}
+    words, metadata = payload.get('kw_list'), payload.get('kw_arr')
+    if not isinstance(words, list) or not isinstance(metadata, list):
+        return {}
+    matches = {}
+    for word, item in zip(words, metadata):
+        kind = item.get('TypeKey') if isinstance(item, dict) else None
+        if isinstance(word, str) and word and isinstance(kind, (str, int)):
+            matches[word] = kind
+    return matches
 
-        return random.choice(random_sentence) + other_name
-
-
-# print(res)
 
 def other_trash(name):
-    url = 'http://trash.lhsr.cn/sites/feiguan/trashTypes/dyn/Handler/Handler.ashx'
-    datas = {
-        'a': 'Keywords_Get',
-        's_kw': name
-    }
-    try:
-        res = requests.post(url, data=datas, timeout=3).text
-        if res == "":
-            return []
-        else:
-            res = eval(requests.post(url, data=datas, timeout=3).text)
-            # ["502胶水","504胶水","504胶水废包装"]
-            return res
-    except:
-        return []
+    return list(lookup_keywords(name))
 
 
 def cut_find_more_word(word):
-    url_list = ['http://114.67.84.223/get.php?source=', 'http://120.26.6.172/get.php?source=',
-                'http://116.196.101.207/get.php?source=']
-
-    # print(url)
-    try:
-        url = random.choice(url_list) + word + "&param1=0&param2=1&json=1"
-        res = eval(requests.get(url).text)
-    except requests.exceptions.ConnectionError:
-        url = random.choice(url_list) + word + "&param1=0&param2=1&json=1"
-        res = eval(requests.get(url).text)
-    word_list = []
-    for i in res:
-        if float(i["p"]) > 0.9:
-            word_list.append(i["t"])
-
-    more_word = []
-    if word_list is not []:
-        for w in word_list:
-            others = other_trash(w)
-            if others != [] and others not in more_word:
-                more_word.extend(others)
-    return more_word
+    if not word:
+        return []
+    return [
+        name for name in all_datas
+        if name != word and (word in name or name in word)
+    ][:5]
 
 
 def sort_list(trash_list_str: str or list) -> str:
@@ -167,9 +134,3 @@ def sort_list(trash_list_str: str or list) -> str:
     for i in trash_list:
         ans = trash(i)
         print(ans)
-
-# sort_list("榴莲壳、椰子壳、柚子皮")
-
-# a = trash("行李箱")
-print("run!!!")
-# other_trash("人")
